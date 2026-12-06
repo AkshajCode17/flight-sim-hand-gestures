@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKY PILOT 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#eaf3ff;--mute:#9fb8d0;--glass:rgba(8,22,40,.62);--amber:#ffc247;--ok:#5dff9a;--bad:#ff5a4f;--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#0a1a2a;color:var(--ink);font-family:Barlow,system-ui,sans-serif}
+#g{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:.04em;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;padding:11px 20px;cursor:pointer}
+button:hover:not(:disabled){background:rgba(255,255,255,.16)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.go{background:var(--amber);color:#1a1200;border-color:var(--amber)}
+button.go:hover:not(:disabled){background:#ffd37a}
+button.on{border-color:var(--amber);color:var(--amber);background:rgba(255,194,71,.12)}
+#menu{position:fixed;inset:0;display:flex;gap:40px;align-items:center;padding:0 6vw;background:linear-gradient(90deg,rgba(6,16,30,.9),rgba(6,16,30,.6) 60%,rgba(6,16,30,.1))}
+#menu .col{flex:0 1 520px}
+h1{font:700 clamp(54px,9vw,112px)/.9 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-shadow:0 4px 30px rgba(0,0,0,.4)}
+.lead{margin:14px 0 22px;color:var(--mute);font-size:18px;max-width:42ch;line-height:1.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#dnote{margin-top:8px;color:var(--mute);font-size:14px}
+#status{margin-top:18px;font-size:16px;min-height:22px}
+#status.err{color:var(--bad)}
+#live{margin-top:4px;color:var(--amber);font:500 20px "Barlow Condensed",sans-serif;min-height:26px}
+#kb{display:inline-block;margin-top:12px;color:var(--mute);font-size:14px;text-decoration:underline;cursor:pointer}
+.how{flex:0 1 380px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:22px}
+.how h2{font:700 26px "Barlow Condensed",sans-serif;margin-bottom:12px}
+.how li{list-style:none;display:flex;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.35}
+.how li:first-of-type{border:0}
+.how .ic{font-size:30px;width:38px;text-align:center}
+.how p{margin-top:12px;color:var(--mute);font-size:14px;line-height:1.5}
+.hud{position:fixed;inset:0;pointer-events:none;font-family:"Barlow Condensed",sans-serif}
+.panel{position:absolute;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+#tl{top:14px;left:14px;display:flex;gap:22px}
+.st b{display:block;font-size:36px;line-height:1;font-weight:700}
+.st span{font-size:14px;color:var(--mute);font-family:Barlow,sans-serif}
+#tc{top:14px;left:50%;transform:translateX(-50%);text-align:center;min-width:220px}
+#tc b{font-size:40px;line-height:1}#tc .sub{font-size:18px;color:var(--amber)}
+#hint{font:500 17px Barlow,sans-serif;color:var(--ink);margin-top:3px}
+#tr{top:14px;right:14px;text-align:right}
+#tr b{font-size:28px;display:block}#stat{font-size:20px;color:var(--ok)}#stat.w{color:var(--bad)}
+#bl{bottom:14px;left:14px;display:flex;gap:12px;align-items:center}
+#gi{font-size:36px}#gt{font-size:24px;font-weight:700}#gs{font:14px Barlow,sans-serif;color:var(--mute)}
+#camBox{position:fixed;right:14px;bottom:14px;width:240px;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:#000;line-height:0}
+#cam{width:100%;height:auto}
+#camWarn{position:absolute;inset:auto 0 0 0;background:rgba(255,90,79,.85);color:#fff;font:700 16px "Barlow Condensed",sans-serif;text-align:center;padding:6px;line-height:1.2}
+#msg{position:fixed;top:26%;left:50%;transform:translateX(-50%);font:700 clamp(30px,5vw,56px) "Barlow Condensed",sans-serif;text-shadow:0 3px 20px rgba(0,0,0,.6);opacity:0;transition:opacity .3s;text-align:center;pointer-events:none}
+#tip{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);font:500 18px Barlow,sans-serif;line-height:1.7;transition:opacity 1s;text-align:center}
+#flash{position:fixed;inset:0;background:#ff3b2f;opacity:0;pointer-events:none}
+#end{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,16,30,.6)}
+.card{background:rgba(8,22,40,.92);border:1px solid var(--line);border-radius:14px;padding:32px 40px;text-align:center;min-width:min(420px,90vw)}
+.card h2{font:700 64px/1 "Barlow Condensed",sans-serif}
+.card p{color:var(--mute);margin:8px 0 18px}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:8px 30px;text-align:left;font-size:20px;margin-bottom:10px}
+.card dd{font:700 26px "Barlow Condensed",sans-serif;text-align:right}
+.card .row{justify-content:center}
+#video{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+@media(max-width:800px){#menu{flex-direction:column;justify-content:flex-start;overflow:auto;padding:24px 20px;gap:20px}.how{flex:none;width:100%}#camBox{width:140px}.st b{font-size:24px}#tl{gap:12px}#tc b{font-size:28px}#tc{top:80px}}
+@media(prefers-reduced-motion:reduce){#msg,#tip{transition:none}}
+</style></head><body>
+<canvas id="g"></canvas>
+<video id="video" playsinline muted></video>
+
+<div id="menu">
+ <div class="col">
+  <h1>SKY PILOT 3D</h1>
+  <p class="lead">Fly a ring course through the mountains with nothing but your hands. No keyboard, no mouse.</p>
+  <div class="row" id="diff"><button data-d="easy" class="on">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
+  <p id="dnote"></p>
+  <div class="row"><button id="bCam">Enable webcam</button><button id="bMode">Steering: Tilt</button><button id="bStart" class="go" disabled>Start flight</button></div>
+  <p id="status">Camera off. Enable the webcam to begin.</p>
+  <p id="live"></p>
+  <a id="kb" tabindex="0">No webcam? Play with the keyboard (arrows or WASD)</a>
+ </div>
+ <div class="how">
+  <h2>Gesture controls</h2>
+  <ul>
+   <li><span class="ic">✋</span><span>Open palm facing the camera: climb</span></li>
+   <li><span class="ic">🤚</span><span>Back of your hand facing the camera: dive</span></li>
+   <li><span class="ic">☝️</span><span>One index finger up (other fingers curled). Tilt it left or right to steer</span></li>
+   <li><span class="ic">🙌</span><span>Both hands work at once: for example left palm to climb while your right finger steers</span></li>
+   <li><span class="ic">✊</span><span>Anything else, or no hand: the plane levels out</span></li>
+  </ul>
+  <p>Sit an arm's length from the camera in even light. Steering follows the angle of your finger, so it works anywhere in the frame and left and right feel the same. The bar at the bottom of the camera preview shows your steering. Keys while flying: F swaps palm and back of hand, X reverses left and right, T switches between Tilt and Position steering. Orange ring is next, green is done, gold is the finish.</p>
+ </div>
+</div>
+
+<div class="hud" id="hud" hidden>
+ <div class="panel" id="tl">
+  <div class="st"><b id="alt">0</b><span>Altitude (m)</span></div>
+  <div class="st"><b id="spd">0</b><span>Speed (km/h)</span></div>
+  <div class="st"><b id="hdg">000</b><span id="hdgL">Heading</span></div>
+ </div>
+ <div class="panel" id="tc"><b id="cnt">0 / 0</b><div class="sub" id="dist">Next ring 0 m</div><div id="hint"></div></div>
+ <div class="panel" id="tr"><b id="scr">0</b><span id="tim">0:00</span><div id="stat">Cruising</div></div>
+ <div class="panel" id="bl"><div id="gi">✊</div><div><div id="gt">Neutral</div><div id="gs">Gesture</div></div></div>
+ <div id="tip">✋ Open palm: climb &nbsp; 🤚 Back of hand: dive<br>☝️ Tilt your index finger left or right to steer<br>F swaps palm/back &nbsp; X reverses steering &nbsp; T changes steering mode</div>
+</div>
+<div id="camBox" hidden><canvas id="cam" width="240" height="180"></canvas><div id="camWarn" hidden>Hand out of frame</div></div>
+<div id="msg"></div><div id="flash"></div>
+
+<div id="end" hidden><div class="card">
+ <h2 id="eT"></h2><p id="eS"></p>
+ <dl><dt>Score</dt><dd id="eSc"></dd><dt>Checkpoints</dt><dd id="eCp"></dd><dt>Flight time</dt><dd id="eTm"></dd></dl>
+ <div class="row"><button class="go" id="bAgain">Restart</button><button id="bMenu">Main menu</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+"use strict";
+/* ===== Config ===== */
+let STEER_SIGN = 1;   // press X in the game to flip left/right if steering is reversed
+const DIFF = {
+ easy:  {n:6, r:60,v:40,sp:.55,assist:.5, note:'6 wide rings, slow plane, gentle auto-aim'},
+ medium:{n:10,r:42,v:50,sp:.8, assist:.25,note:'10 rings, moderate speed, light auto-aim'},
+ hard:  {n:14,r:30,v:62,sp:1,  assist:0,  note:'14 smaller rings, faster plane, no auto-aim'}
+};
+const DX=[0,-120,120,-120,0,130,-130,0,100,-100,140,-140,0,110,-110,0];
+const DY=[10,40,-35,50,-45,30,-55,60,-40,35,-60,50,-30,45,-50,0];
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const E={};['alt','spd','hdg','hdgL','cnt','dist','hint','scr','tim','stat','gi','gt','gs','msg','tip','flash'].forEach(i=>E[i]=$(i));
+const T=(el,v)=>{if(el._v!==v){el._v=v;el.textContent=v}};   // only touch the DOM when text changes
+
+/* ===== Three.js setup ===== */
+const renderer=new THREE.WebGLRenderer({canvas:$('g'),antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0xbfd9ee,.00032);
+const cam=new THREE.PerspectiveCamera(62,1,1,9000);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+scene.add(new THREE.HemisphereLight(0xcfe6ff,0x6b7a55,.9));
+const sunDir=new THREE.Vector3(-.5,.75,-.4).normalize();
+const sunL=new THREE.DirectionalLight(0xfff0d0,1.25);sunL.position.copy(sunDir).multiplyScalar(1000);scene.add(sunL);
+
+function puffTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+ const g=x.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.5,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+const PUFF=puffTex();
+let sky,sunS;
+(function(){const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#1f5fb0');g.addColorStop(.45,'#5fa8e8');g.addColorStop(.52,'#bcdcf2');g.addColorStop(1,'#e9dcc4');
+ x.fillStyle=g;x.fillRect(0,0,4,256);
+ sky=new THREE.Mesh(new THREE.SphereGeometry(5000,12,12),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide,fog:false,depthWrite:false}));
+ sky.renderOrder=-2;scene.add(sky);
+ sunS=new THREE.Sprite(new THREE.SpriteMaterial({map:PUFF,color:0xfff1b0,fog:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+ sunS.scale.set(900,900,1);scene.add(sunS)})();
+
+/* ===== Airplane ===== */
+const plane=new THREE.Group();let prop;
+(function(){const M=(c,m=.4,r=.5)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+ const white=M(0xf3f5f8),red=M(0xd8342c),dark=M(0x1d2b38,.7,.2),grey=M(0x8a95a0,.8,.3);
+ const add=(geo,mat,x,y,z,rx=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=rx;plane.add(m);return m};
+ add(new THREE.CylinderGeometry(.9,.5,9,14),white,0,0,0,-Math.PI/2);
+ add(new THREE.ConeGeometry(.9,1.7,14),red,0,0,-5.3,-Math.PI/2);
+ add(new THREE.BoxGeometry(14,.2,2.6),white,0,-.1,-.4);
+ add(new THREE.BoxGeometry(1.2,.22,2.6),red,7.1,-.1,-.4);add(new THREE.BoxGeometry(1.2,.22,2.6),red,-7.1,-.1,-.4);
+ add(new THREE.BoxGeometry(5,.15,1.4),white,0,.1,4);
+ add(new THREE.BoxGeometry(.16,2.2,1.7),red,0,1.2,4);
+ const cp=add(new THREE.SphereGeometry(.75,12,10),dark,0,.75,-1.2);cp.scale.set(1,.8,1.7);
+ add(new THREE.CylinderGeometry(.08,.08,1.2,6),grey,.8,-.9,-1.4);add(new THREE.CylinderGeometry(.08,.08,1.2,6),grey,-.8,-.9,-1.4);
+ add(new THREE.CylinderGeometry(.38,.38,.25,10),dark,.8,-1.5,-1.4,0).rotation.z=Math.PI/2;
+ add(new THREE.CylinderGeometry(.38,.38,.25,10),dark,-.8,-1.5,-1.4,0).rotation.z=Math.PI/2;
+ prop=new THREE.Group();prop.position.set(0,0,-6.2);
+ const b1=new THREE.Mesh(new THREE.BoxGeometry(5.2,.28,.08),grey),b2=b1.clone();b2.rotation.z=Math.PI/2;prop.add(b1,b2);plane.add(prop);
+ scene.add(plane)})();
+const blob=new THREE.Mesh(new THREE.CircleGeometry(1,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));
+blob.rotation.x=-Math.PI/2;scene.add(blob);
+
+/* ===== World ===== */
+let world=null,rings=[],route=[],L=0,D=DIFF.easy,clouds=[];
+const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function routeX(z){if(z>=route[0].z)return route[0].x;
+ for(let i=1;i<route.length;i++)if(z>=route[i].z){const a=route[i-1],b=route[i],t=(a.z-z)/(a.z-b.z);return a.x+(b.x-a.x)*t}
+ return route[route.length-1].x}
+function hf(x,z){const d=Math.abs(x-routeX(z)),amp=12+190*sm(300,1100,d);   // wide, gentle corridor around the route
+ const n=.5+.5*(.55*Math.sin(x*.0042+1)*Math.cos(z*.0036)+.3*Math.sin(x*.011+z*.007)+.15*Math.sin(x*.025-z*.021));
+ return Math.pow(n,1.7)*amp}
+function genRings(){rings=[];route=[{x:0,z:0}];L=D.n*300+350;let x=0,y=120;
+ for(let i=0;i<D.n;i++){x=clamp(x+DX[i]*D.sp,-380,380);y=clamp(y+DY[i]*D.sp,80,190);const last=i===D.n-1;
+  rings.push({pos:new THREE.Vector3(x,y,-350-i*300),r:D.r*(1-.25*i/D.n)*(last?1.3:1)});route.push({x,z:-350-i*300})}}
+function setRing(r,s){const c={dim:[0x2aa8ff,.45],act:[0xffa21f,1.4],fin:[0xffe36e,1.6],ok:[0x35ff7d,1.5]}[s];
+ r.mat.color.setHex(c[0]);r.mat.emissive.setHex(c[0]);r.mat.emissiveIntensity=c[1];r.halo.material.color.setHex(c[0]);r.state=s}
+function buildWorld(d){D=DIFF[d];
+ if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!o.material.map)o.material.dispose()})}
+ world=new THREE.Group();scene.add(world);genRings();
+ // terrain
+ const Dp=L+1800,zc=300-Dp/2,g=new THREE.PlaneGeometry(3200,Dp,100,Math.round(Dp/40));g.rotateX(-Math.PI/2);g.translate(0,0,zc);
+ const p=g.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color();
+ const cA=new THREE.Color(0x5a8a3c),cB=new THREE.Color(0x6b7a45),cR=new THREE.Color(0x857b70),cS=new THREE.Color(0xf4f8fb);
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=hf(x,z);p.setY(i,y);
+  if(y<30)c.copy(cA).lerp(cB,y/30);else if(y<110)c.copy(cB).lerp(cR,(y-30)/80);else if(y<160)c.copy(cR).lerp(cS,(y-110)/50);else c.copy(cS);
+  c.offsetHSL(0,0,Math.sin(x*.13)*Math.cos(z*.17)*.04);col.set([c.r,c.g,c.b],i*3)}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+ world.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})));
+ // rings
+ rings.forEach(r=>{const grp=new THREE.Group(),mat=new THREE.MeshStandardMaterial({roughness:.3});
+  const tor=new THREE.Mesh(new THREE.TorusGeometry(r.r,Math.max(1.6,r.r*.07),12,44),mat);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(r.r,Math.max(3,r.r*.16),8,44),new THREE.MeshBasicMaterial({transparent:true,opacity:.18,depthWrite:false,blending:THREE.AdditiveBlending}));
+  grp.add(tor,halo);grp.position.copy(r.pos);world.add(grp);r.mat=mat;r.halo=halo;setRing(r,'dim')});
+ // glowing path
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,120,0),...rings.map(r=>r.pos)]);
+ const pts=curve.getSpacedPoints(Math.round(curve.getLength()/20));
+ world.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),new THREE.PointsMaterial({size:4.5,color:0x8fe8ff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})));
+ // clouds (fewer sprites = less overdraw)
+ clouds=[];
+ for(let i=0;i<45;i++){const cg=new THREE.Group(),cy=170+Math.random()*230;
+  cg.position.set((Math.random()-.5)*3600,cy,300-Math.random()*(L+1600));cg.userData.v=3+Math.random()*7;
+  for(let j=0,k=4+(Math.random()*3|0);j<k;j++){const m=new THREE.SpriteMaterial({map:PUFF,transparent:true,opacity:.75,depthWrite:false});
+   const s=new THREE.Sprite(m),w=150+Math.random()*170,ly=(Math.random()-.5)*50;
+   s.scale.set(w,w*.6,1);s.position.set((Math.random()-.5)*260,ly,(Math.random()-.5)*160);m.color.setScalar(.8+.2*(ly/50+.5));cg.add(s)}
+  world.add(cg);clouds.push(cg)}
+}
+
+/* ===== Hand tracking (two hands at once) ===== */
+const video=$('video'),camC=$('cam'),camX=camC.getContext('2d');
+const G={seen:0,seenOnce:false,mode:'tilt',sT:0,steerOn:false};
+const mk=()=>({raw:'NONE',cnt:0,g:'NONE',x:.5,tilt:0,sv:0,anchor:null,lastSteer:0,seen:0});
+const HS={Left:mk(),Right:mk()},HA=[HS.Left,HS.Right];
+let HL=[],camOn=false,hands=null,flipPalm=false,kb=false;
+const NAMES={UP:['✋','Climb','Open palm'],DOWN:['🤚','Dive','Back of hand'],STEER:['☝️','Steering','Index finger'],NEUTRAL:['✊','Neutral','Flying level'],NONE:['❔','No hand','Hand not detected']};
+const dist2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function classify(l,right){
+ const ext=(t,p)=>dist2(l[t],l[0])>dist2(l[p],l[0])*1.1;
+ const e0=ext(8,6),e1=ext(12,10),e2=ext(16,14),e3=ext(20,18);
+ if(e0&&e1&&e2&&e3){const hs=dist2(l[0],l[9]);
+  const cz=((l[5].x-l[0].x)*(l[17].y-l[0].y)-(l[5].y-l[0].y)*(l[17].x-l[0].x))/(hs*hs);
+  const palm=(right?cz<0:cz>0)!==flipPalm;
+  return Math.abs(cz)>.3?(palm?'UP':'DOWN'):'NEUTRAL'}
+ if(e0&&!e1&&!e2&&!e3)return 'STEER';
+ return 'NEUTRAL'}
+function onHands(res){const now=performance.now(),ls=res.multiHandLandmarks||[];HL=ls;let usedL=false,usedR=false;
+ for(let i=0;i<ls.length;i++){const l=ls[i];
+  let key=res.multiHandedness[i].label;
+  if((key==='Left'&&usedL)||(key==='Right'&&usedR))key=key==='Left'?'Right':'Left';
+  if(key==='Left')usedL=true;else usedR=true;
+  const s=HS[key];s.seen=now;G.seen=now;G.seenOnce=true;
+  const raw=classify(l,key==='Left');   // video is not mirrored, so MediaPipe's labels are swapped
+  if(raw===s.raw)s.cnt++;else{s.raw=raw;s.cnt=1}
+  if(s.cnt>=3)s.g=raw;                  // must hold 3 frames: filters false detections
+  s.x+=(l[8].x-s.x)*.45;
+  if(raw==='STEER'){const ang=Math.atan2(l[5].x-l[8].x,l[5].y-l[8].y);   // finger angle from vertical: + = user's right
+   s.tilt+=(ang-s.tilt)*.4}}}
+function drawCam(){if(video.readyState<2)return;const W=240,H=180;
+ camX.save();camX.scale(-1,1);camX.drawImage(video,-W,0,W,H);camX.restore();
+ if(performance.now()-G.seen<300){camX.strokeStyle='#5dff9a';camX.fillStyle='#fff';camX.lineWidth=2;
+  for(const l of HL){[[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20]].forEach(ch=>{camX.beginPath();ch.forEach((k,i)=>{const X=(1-l[k].x)*W,Y=l[k].y*H;i?camX.lineTo(X,Y):camX.moveTo(X,Y)});camX.stroke()});
+   for(const q of l)camX.fillRect((1-q.x)*W-2,q.y*H-2,4,4)}}
+ if(G.steerOn){   // steering gauge: dot moves left or right with your steering
+  camX.fillStyle='rgba(0,0,0,.6)';camX.fillRect(22,H-24,W-44,14);
+  camX.fillStyle='#ffc247';camX.fillRect(W/2-1,H-26,2,18);
+  camX.fillStyle=Math.abs(G.sT)<.02?'#9fb8d0':'#5dff9a';camX.fillRect(W/2+G.sT*(W/2-30)-6,H-26,12,18);
+  camX.fillStyle='#fff';camX.font='bold 12px sans-serif';camX.fillText('L',7,H-12);camX.fillText('R',W-15,H-12)}}
+let busy=false;
+async function trackLoop(){if(!camOn)return;
+ if(!busy&&video.readyState>=2){busy=true;try{await hands.send({image:video})}catch(e){}busy=false}
+ if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(trackLoop);else requestAnimationFrame(trackLoop)}
+function setStatus(t,err){$('status').textContent=t;$('status').className=err?'err':''}
+async function enableCam(){if(camOn)return;
+ if(!window.isSecureContext)return setStatus('Webcam needs a secure context. Open this file through localhost or HTTPS.',true);
+ if(typeof Hands==='undefined')return setStatus('Hand tracking library failed to load. Check your internet connection and reload.',true);
+ $('bCam').disabled=true;setStatus('Requesting camera…');
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:30},facingMode:'user'},audio:false});video.srcObject=s;await video.play();
+  setStatus('Loading hand tracking model…');
+  hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+  hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
+  hands.onResults(onHands);await hands.initialize();
+  camOn=true;$('camBox').hidden=false;setStatus('Tracking ready. Hold a hand in front of the camera.');trackLoop();
+ }catch(e){$('bCam').disabled=false;setStatus(e.name==='NotAllowedError'?'Camera permission denied. Allow camera access in the browser and try again.':'Camera error: '+e.message,true)}}
+
+/* ===== Audio ===== */
+let AC,eng;
+function audio(){AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}
+function tone(f,t,dur,type='sine',v=.15){const o=AC.createOscillator(),g=AC.createGain(),Tm=AC.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,Tm);
+ g.gain.setValueAtTime(0,Tm);g.gain.linearRampToValueAtTime(v,Tm+.02);g.gain.exponentialRampToValueAtTime(.001,Tm+dur);o.connect(g);g.connect(AC.destination);o.start(Tm);o.stop(Tm+dur+.05)}
+const chime=()=>{if(!AC)return;tone(660,0,.25);tone(880,.09,.25);tone(1320,.18,.45)};
+const missSnd=()=>AC&&tone(180,0,.3,'square',.08);
+const winSnd=()=>{if(AC)[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.13,.5))};
+function boom(){if(!AC)return;const n=AC.sampleRate*1.2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=.5;s.buffer=b;s.connect(g);g.connect(AC.destination);s.start()}
+function engOn(){if(eng||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';f.type='lowpass';f.frequency.value=380;g.gain.value=.03;o.connect(f);f.connect(g);g.connect(AC.destination);o.start();eng=o}
+function engOff(){if(eng){eng.stop();eng=null}}
+
+/* ===== Game state ===== */
+const P={pos:new THREE.Vector3(0,120,0),yaw:0,pitch:0,roll:0,s:0,speed:40};
+const fwd=new THREE.Vector3(),prev=new THREE.Vector3(),tmp=new THREE.Vector3();
+let state='menu',diff='easy',idx=0,score=0,t0=0,tEnd=0,graceUntil=0,finished=false,msgTO=0,flashA=0,shake=0,missCool=0,crashAt=null,fr=0;
+const K={};addEventListener('keydown',e=>K[e.code]=1);addEventListener('keyup',e=>K[e.code]=0);
+addEventListener('keydown',e=>{
+ if(e.code==='KeyF'){flipPalm=!flipPalm;showMsg('Palm / back swapped','#ffc247',900)}
+ if(e.code==='KeyX'){STEER_SIGN*=-1;showMsg('Steering reversed','#ffc247',900)}
+ if(e.code==='KeyT')toggleMode();
+});
+function toggleMode(){G.mode=G.mode==='tilt'?'pos':'tilt';HA.forEach(s=>s.anchor=null);
+ $('bMode').textContent='Steering: '+(G.mode==='tilt'?'Tilt':'Position');
+ showMsg(G.mode==='tilt'?'Tilt steering: lean your finger':'Position steering: move your finger','#ffc247',1200)}
+
+function showMsg(t,color='#fff',ms=1400){E.msg.textContent=t;E.msg.style.color=color;E.msg.style.opacity=1;clearTimeout(msgTO);msgTO=setTimeout(()=>E.msg.style.opacity=0,ms)}
+function resetPlane(){P.pos.set(0,120,0);P.yaw=P.pitch=P.roll=P.s=0;P.speed=D.v;plane.visible=true;plane.position.copy(P.pos);plane.rotation.set(0,0,0)}
+function startGame(){audio();buildWorld(diff);resetPlane();idx=0;score=0;finished=false;crashAt=null;t0=performance.now();graceUntil=t0+3500;
+ setRing(rings[0],rings.length===1?'fin':'act');
+ state='play';$('menu').hidden=true;$('end').hidden=true;$('hud').hidden=false;$('camBox').hidden=!camOn;
+ E.tip.style.opacity=1;setTimeout(()=>E.tip.style.opacity=0,9000);engOn();snapCam();showMsg('Go!','#ffc247',1000)}
+function toMenu(){state='menu';engOff();$('end').hidden=true;$('hud').hidden=true;$('menu').hidden=false;resetPlane()}
+function showEnd(win){$('hud').hidden=true;$('end').hidden=false;engOff();
+ $('eT').textContent=win?'Victory':'Crashed';$('eT').style.color=win?'#5dff9a':'#ff5a4f';
+ $('eS').textContent=win?'You flew the whole course.':'You hit the terrain. Climb earlier next time.';
+ $('eSc').textContent=score;$('eCp').textContent=idx+' / '+rings.length;
+ const s=Math.floor(((win?tEnd:performance.now())-t0)/1000);$('eTm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function crash(){state='over';plane.visible=false;crashAt=P.pos.clone();boom();flashA=1;shake=1;engOff();setTimeout(()=>showEnd(false),1000)}
+function win(){finished=true;tEnd=performance.now();const t=(tEnd-t0)/1000;score+=Math.max(0,Math.round((D.n*10-t)*20));winSnd();showMsg('FINISH!','#ffe36e',2500);setTimeout(()=>{state='won';showEnd(true)},1800)}
+function pass(dd,r){setRing(r,'ok');idx++;score+=100+Math.round((1-dd/r.r)*100);chime();
+ if(idx>=rings.length)win();else{setRing(rings[idx],idx===rings.length-1?'fin':'act');showMsg('Checkpoint '+idx+' / '+rings.length,'#5dff9a',1100)}}
+
+/* Combine both hands: any hand can climb/dive, any hand can steer. */
+function ctrl(){const now=performance.now();let up=0,dn=0,sT=0,steering=false;const gs=[];G.sT=0;
+ for(const s of HA){
+  if(now-s.seen>350){s.anchor=null;continue}
+  if(s.g==='UP'){up=1;gs.push('UP')}else if(s.g==='DOWN'){dn=1;gs.push('DOWN')}
+  let v=null;
+  if(s.g==='STEER'){
+   if(G.mode==='tilt'){            // finger angle: 10 deg dead zone, full turn at 35 deg, same both ways
+    const d=s.tilt*57.2958*STEER_SIGN;v=Math.sign(d)*clamp((Math.abs(d)-10)/25,0,1)}
+   else{                           // position: measured from where the finger first rose
+    if(s.anchor===null)s.anchor=s.x;
+    const dx=(s.anchor-s.x)*STEER_SIGN;v=Math.sign(dx)*clamp((Math.abs(dx)-.04)/.15,0,1)}
+   s.sv=v;s.lastSteer=now;gs.push('STEER')}
+  else if(s.g==='NEUTRAL'&&now-s.lastSteer<250)v=s.sv;     // brief hold so one bad frame doesn't drop your steering
+  if(s.g!=='STEER'&&now-s.lastSteer>500)s.anchor=null;
+  if(v!==null){steering=true;if(Math.abs(v)>=Math.abs(sT))sT=v}}
+ let pT=up-dn;
+ if(kb){const u=(K.ArrowUp||K.KeyW?1:0)-(K.ArrowDown||K.KeyS?1:0),r=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0);
+  if(u){pT=u;gs.push(u>0?'UP':'DOWN')}if(r){sT=r;steering=true;gs.push('STEER')}}
+ if(finished){pT=0;sT=0}
+ G.sT=sT;G.steerOn=steering&&!finished;
+ return{g:gs.length?gs.join('+'):(now-G.seen>350?'NONE':'NEUTRAL'),gs,pT,sT}}
+function describe(c){if(!c.gs.length)return NAMES[c.g];
+ if(c.gs.length===1&&c.gs[0]==='STEER')return['☝️',c.sT>.15?'Steer right ▶':c.sT<-.15?'◀ Steer left':'Steering: centred',G.mode==='tilt'?'Tilt finger left or right':'Move finger left or right'];
+ const p=c.gs.map(k=>NAMES[k]);return[p.map(x=>x[0]).join(''),p.map(x=>x[1]).join(' + '),p.map(x=>x[2]).join(' + ')]}
+
+function update(dt,t,now){const c=ctrl();
+ P.pitch+=(c.pT*.38-P.pitch)*Math.min(1,dt*2.5);
+ P.s+=(c.sT-P.s)*Math.min(1,dt*3.5);
+ P.roll+=(-P.s*.8-P.roll)*Math.min(1,dt*3.5);
+ P.yaw-=P.s*1.0*dt;
+ const off=P.pos.x-routeX(P.pos.z),out=Math.abs(off)>1000||P.pos.z>450||P.pos.y>430;
+ if(!finished){
+  const tg=rings[Math.min(idx,rings.length-1)].pos,want=Math.atan2(-(tg.x-P.pos.x),-(tg.z-P.pos.z)),df=Math.atan2(Math.sin(want-P.yaw),Math.cos(want-P.yaw));
+  if(out){P.yaw+=df*Math.min(1,dt*.9);if(P.pos.y>430)P.pitch=Math.min(P.pitch,-.2)}
+  else if(D.assist>0&&Math.abs(c.sT)<.05)P.yaw+=clamp(df,-.5,.5)*D.assist*dt*.8;   // gentle auto-aim only when you aren't steering
+ }
+ P.speed+=((D.v+idx*1.2)-P.pitch*12-P.speed)*Math.min(1,dt*1.5);
+ prev.copy(P.pos);const cp=Math.cos(P.pitch);
+ fwd.set(-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp);P.pos.addScaledVector(fwd,P.speed*dt);
+ const gh=hf(P.pos.x,P.pos.z),agl=P.pos.y-gh;
+ if(now<graceUntil&&agl<6)P.pos.y=gh+6;       // 3.5 s of ground protection at takeoff
+ plane.position.copy(P.pos);plane.rotation.set(P.pitch,P.yaw,P.roll,'YXZ');
+ blob.position.set(P.pos.x,gh+.6,P.pos.z);blob.scale.setScalar(Math.max(3,9-agl*.02));
+ if(!finished){
+  if(agl<2)return crash();
+  const r=rings[idx],a=prev.z-r.pos.z,b=P.pos.z-r.pos.z;
+  if(a*b<=0&&a!==b){const f=a/(a-b),ix=prev.x+(P.pos.x-prev.x)*f,iy=prev.y+(P.pos.y-prev.y)*f,dd=Math.hypot(ix-r.pos.x,iy-r.pos.y);
+   if(dd<r.r*1.1)pass(Math.min(dd,r.r),r);else if(dd<r.r*3.5&&t>missCool){missCool=t+2;missSnd();showMsg('Missed. Turn around and fly through','#ff9a4f',1800)}}
+ }
+ // HUD (text is only written when it changes)
+ const hd=((-P.yaw*180/Math.PI)%360+360)%360,names=['N','NE','E','SE','S','SW','W','NW'];
+ T(E.alt,String(Math.round(P.pos.y)));T(E.spd,String(Math.round(P.speed*3.6)));
+ T(E.hdg,String(Math.round(hd)%360).padStart(3,'0'));T(E.hdgL,'Heading '+names[Math.round(hd/45)%8]);
+ const tgt=rings[Math.min(idx,rings.length-1)];
+ T(E.cnt,idx+' / '+rings.length);T(E.dist,(idx>=rings.length-1&&!finished?'Finish gate ':'Next ring ')+Math.round(P.pos.distanceTo(tgt.pos))+' m');
+ const d3=tmp.copy(tgt.pos).sub(P.pos),lat=d3.x*Math.cos(P.yaw)-d3.z*Math.sin(P.yaw),h=[];
+ if(lat>14)h.push('Steer right ▶');else if(lat<-14)h.push('◀ Steer left');
+ if(d3.y>10)h.push('Climb ▲');else if(d3.y<-10)h.push('Descend ▼');
+ T(E.hint,finished?'Course complete':(h.join('  ')||'Hold course'));
+ T(E.scr,String(score));const s=Math.floor(((finished?tEnd:now)-t0)/1000);T(E.tim,Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));
+ let st='Cruising',w=false;
+ if(out&&!finished){st='Out of bounds: returning';w=true}else if(agl<45){st='PULL UP';w=true}
+ else if(c.g==='NONE'&&camOn){st='Hand lost: levelling';w=true}
+ else if(P.pitch>.12)st='Climbing';else if(P.pitch<-.12)st='Diving';else if(P.s>.25)st='Turning right';else if(P.s<-.25)st='Turning left';
+ T(E.stat,finished?'Course complete':st);const wc=w?'w':'';if(E.stat.className!==wc)E.stat.className=wc;
+ const N=describe(c);T(E.gi,N[0]);T(E.gt,N[1]);T(E.gs,N[2]);
+ $('camWarn').hidden=!(camOn&&c.g==='NONE');
+ if(eng)eng.frequency.value=55+P.speed*.5;
+}
+function snapCam(){cam.position.set(P.pos.x+Math.sin(P.yaw)*18,P.pos.y+5,P.pos.z+Math.cos(P.yaw)*18)}
+function follow(dt){tmp.set(P.pos.x+Math.sin(P.yaw)*18,P.pos.y+5-P.pitch*8,P.pos.z+Math.cos(P.yaw)*18);
+ cam.position.lerp(tmp,1-Math.exp(-dt*4));cam.lookAt(P.pos.x+fwd.x*25,P.pos.y+fwd.y*25+2,P.pos.z+fwd.z*25);cam.rotateZ(P.roll*.35);
+ const fov=62+(P.speed-45)*.2;if(Math.abs(fov-cam.fov)>.15){cam.fov=fov;cam.updateProjectionMatrix()}}
+
+/* ===== Main loop ===== */
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;fr++;
+ sky.position.copy(cam.position);sunS.position.copy(cam.position).addScaledVector(sunDir,4500);
+ for(let i=0;i<clouds.length;i++){const c=clouds[i];c.position.x+=c.userData.v*dt;if(c.position.x>1900)c.position.x=-1900}
+ prop.rotation.z+=dt*45;
+ if(camOn&&(fr&1)===0&&(state==='menu'||state==='play'||state==='won'))drawCam();   // preview at half rate
+ if(state==='play'||state==='won'){
+  if(rings[idx]&&!finished)rings[idx].halo.scale.setScalar(1+.08*Math.sin(t*5));
+  update(dt,t,now);follow(dt)}
+ else if(state==='menu'){const a=t*.2;plane.position.y=120+Math.sin(t)*2;plane.rotation.set(0,0,Math.sin(t*.8)*.1,'YXZ');
+  cam.position.set(Math.sin(a)*34,125,Math.cos(a)*34);cam.lookAt(0,121,0);
+  if(camOn&&fr%6===0){
+   if(G.seenOnce&&$('bStart').disabled&&!kb){$('bStart').disabled=false;setStatus('Hand detected. Ready to fly.')}
+   const c=ctrl(),d=describe(c);T($('live'),'Detected: '+d[1]+(c.gs.length?' ('+d[2].toLowerCase()+')':''))}}
+ else if(state==='over'){cam.position.y+=Math.sin(t*40)*shake*2;cam.lookAt(crashAt)}
+ shake*=.94;flashA*=.93;if(flashA>.01||E.flash._o!==0){E.flash._o=flashA>.01?flashA:0;E.flash.style.opacity=E.flash._o*.7}
+ renderer.render(scene,cam)}
+
+/* ===== UI wiring ===== */
+buildWorld('easy');resetPlane();$('dnote').textContent=DIFF.easy.note;
+document.querySelectorAll('#diff button').forEach(b=>b.onclick=()=>{diff=b.dataset.d;$('dnote').textContent=DIFF[diff].note;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x===b))});
+$('bCam').onclick=enableCam;$('bMode').onclick=toggleMode;
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;$('bMenu').onclick=toMenu;
+function useKb(){kb=true;audio();$('bStart').disabled=false;setStatus('Keyboard mode: arrows or WASD (up climbs, down dives).')}
+$('kb').onclick=useKb;$('kb').onkeydown=e=>{if(e.key==='Enter')useKb()};
+requestAnimationFrame(frame);
+</script>
+</body></html>
